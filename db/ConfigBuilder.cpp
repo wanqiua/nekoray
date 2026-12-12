@@ -12,12 +12,61 @@
 #include <QCryptographicHash>
 #include <QJsonDocument>
 
+#ifdef Q_OS_WIN
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <string>
+#endif
+
 #define BOX_UNDERLYING_DNS dataStore->core_box_underlying_dns.isEmpty() ? "underlying://0.0.0.0" : dataStore->core_box_underlying_dns
 #define BOX_UNDERLYING_DNS_EXPORT dataStore->core_box_underlying_dns.isEmpty() ? (status->forExport ? "local" : "underlying://0.0.0.0") : dataStore->core_box_underlying_dns
 
 namespace NekoGui {
 
     namespace {
+        QString CanonicalNativeProcessPath(const QString &path) {
+            const QFileInfo file(path);
+            const auto canonical = file.canonicalFilePath();
+            const auto fallback = QDir::toNativeSeparators(canonical.isEmpty() ? file.absoluteFilePath() : canonical);
+#ifdef Q_OS_WIN
+            const auto wideInput = fallback.toStdWString();
+            const HANDLE handle = CreateFileW(
+                wideInput.c_str(),
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                nullptr,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS,
+                nullptr);
+            if (handle != INVALID_HANDLE_VALUE) {
+                const DWORD needed = GetFinalPathNameByHandleW(handle, nullptr, 0, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+                if (needed > 1) {
+                    std::wstring buffer(needed, L'\0');
+                    const DWORD written = GetFinalPathNameByHandleW(handle, buffer.data(), needed, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+                    CloseHandle(handle);
+                    if (written > 0 && written < needed) {
+                        buffer.resize(written);
+                        auto resolved = QString::fromStdWString(buffer);
+                        if (resolved.startsWith(QStringLiteral(R"(\\?\UNC\)"), Qt::CaseInsensitive)) {
+                            resolved = QStringLiteral(R"(\\)") + resolved.mid(8);
+                        } else if (resolved.startsWith(QStringLiteral(R"(\\?\)"))) {
+                            resolved = resolved.mid(4);
+                        }
+                        return resolved;
+                    }
+                } else {
+                    CloseHandle(handle);
+                }
+            }
+#endif
+            return fallback;
+        }
+
         QJsonObject ExactStoreJson(JsonStore *store) {
             auto json = store->ToJson();
             // ToJson omits empty strings; applying that to a new object would
@@ -1408,8 +1457,10 @@ namespace NekoGui {
 
         QStringList processPaths;
         for (const auto &path: context.tunBypassProcessPaths) {
-            if (!path.isEmpty()) processPaths += QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
+            if (path.isEmpty()) continue;
+            processPaths += CanonicalNativeProcessPath(path);
         }
+        processPaths.removeDuplicates();
         if (processPaths.isEmpty()) {
             result->error = QObject::tr("尚未指定本实例 TUN 的核心进程路径");
             return result;

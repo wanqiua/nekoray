@@ -738,6 +738,52 @@ private slots:
         for (const auto &entry: route["rules"].toArray()) QVERIFY(entry.toObject()["outbound"] != "dns-out");
     }
 
+    void tunBypassProcessPathCanonicalizedAndDeduplicated() {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const auto filePath = tempDir.filePath("NekoRay_Core.exe");
+        QFile dummy(filePath);
+        QVERIFY(dummy.open(QIODevice::WriteOnly));
+        dummy.close();
+
+        const auto canonical = QDir::toNativeSeparators(QFileInfo(filePath).canonicalFilePath());
+        QVERIFY(!canonical.isEmpty());
+
+        dataStore->spmode_vpn = true;
+        dataStore->vpn_internal_tun = false;
+        auto context = CaptureBuildConfigContext(CoreType::SING_BOX, true);
+        context.tunProxyPort = 31919;
+        context.tunBypassProcessPaths = QStringList{
+            tempDir.path() + "/./" + QString("nekoray_core.exe").toLower(),
+            filePath,
+        };
+
+        const auto built = BuildVPNSingBoxConfig(context);
+        QVERIFY2(built->error.isEmpty(), qPrintable(built->error));
+
+        QStringList routeProcessPaths;
+        for (const auto &entry: built->coreConfig["route"].toObject()["rules"].toArray()) {
+            const auto rule = entry.toObject();
+            if (rule["outbound"] == "direct" && rule.contains("process_path")) {
+                for (const auto &item: rule["process_path"].toArray()) {
+                    routeProcessPaths += item.toString();
+                }
+            }
+        }
+        QCOMPARE(routeProcessPaths, QStringList{canonical});
+
+        QStringList dnsProcessPaths;
+        for (const auto &entry: built->coreConfig["dns"].toObject()["rules"].toArray()) {
+            const auto rule = entry.toObject();
+            if (rule["server"] == "dns-direct" && rule.contains("process_path")) {
+                for (const auto &item: rule["process_path"].toArray()) {
+                    dnsProcessPaths += item.toString();
+                }
+            }
+        }
+        QCOMPARE(dnsProcessPaths, QStringList{canonical});
+    }
+
     void tunFakeIpRejectsUnresolvedCidrScope_data() {
         QTest::addColumn<int>("sourceCore");
         QTest::addColumn<bool>("whitelist");

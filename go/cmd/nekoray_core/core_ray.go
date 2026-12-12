@@ -31,6 +31,7 @@ func currentInstance() *NekoV2RayInstance {
 
 var getNekorayTunIndex = func() int { return 0 } // Windows only
 var underlyingNetDialer *net.Dialer
+var underlyingDNSDialContext func(ctx context.Context, network, address string) (net.Conn, error)
 
 type v2rayLogWriter struct {
 }
@@ -56,9 +57,17 @@ func setupCore() {
 	// localdns setup
 	resolver_def := &net.Resolver{PreferGo: false}
 	resolver_go := &net.Resolver{PreferGo: true}
-	if underlyingNetDialer != nil && os.Getenv("NKR_CORE_RAY_DIRECT_DNS") == "1" {
-		resolver_def.Dial = underlyingNetDialer.DialContext
-		resolver_go.Dial = underlyingNetDialer.DialContext
+	if underlyingDNSDialContext != nil {
+		resolver_go.Dial = underlyingDNSDialContext
+	}
+	if os.Getenv("NKR_CORE_RAY_DIRECT_DNS") == "1" {
+		if underlyingDNSDialContext != nil {
+			resolver_def.Dial = underlyingDNSDialContext
+			resolver_go.Dial = underlyingDNSDialContext
+		} else if underlyingNetDialer != nil {
+			resolver_def.Dial = underlyingNetDialer.DialContext
+			resolver_go.Dial = underlyingNetDialer.DialContext
+		}
 		log.Println("using NKR_CORE_RAY_DIRECT_DNS")
 	}
 	v2rayNet.LookupIP = func(host string) (ips []net.IP, err error) {

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"grpc_server/testutil"
+	"slices"
 	"testing"
 )
 
@@ -32,6 +33,24 @@ func TestModernConfigAccepted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer i.Close()
+}
+
+func TestNonTunInstanceRegistersDefaultTunInterface(t *testing.T) {
+	config := []byte(`{"log":{"level":"error"},"dns":{"servers":[{"type":"local","tag":"local"}]},"outbounds":[{"type":"direct","tag":"proxy"}],"route":{"auto_detect_interface":true,"default_domain_resolver":"local"}}`)
+	instance, err := NewBoxInstance(config, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer instance.Close()
+
+	monitor := instance.Box.Network().InterfaceMonitor()
+	if monitor == nil {
+		t.Fatal("expected interface monitor when auto_detect_interface is enabled")
+	}
+	want := defaultTunInterfaceName()
+	if !slices.Contains(monitor.MyInterfaces(), want) {
+		t.Fatalf("MyInterfaces() = %v, want to contain %q", monitor.MyInterfaces(), want)
+	}
 }
 
 func TestLegacyTUNAndDNSConfig(t *testing.T) {

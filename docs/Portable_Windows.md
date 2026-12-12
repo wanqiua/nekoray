@@ -1,10 +1,15 @@
-# NekoRay_BY_WanQiu 0.35
+# NekoRay_BY_WanQiu 0.4
 
 适用系统：Windows 10/11 x64，实际验收环境为 Windows 11。
 
 解压整个文件夹后运行 **NekoRay_BY_WanQiu.exe**。首次启动选择默认优先内核，之后选中节点即可点击“自动 / Xray / sing-box”。自动模式在右侧按钮显示目标内核；不支持的选项可悬停查看原因。配置保存在程序目录的 `config` 文件夹。
 
 内置 **wanqiua Xray 26.3.27-matsuri.1**、**sing-box 1.14.0**、Qt、TLS 和 VC++ 运行库。Xray 保留 `rc4-md5`、旧传输、内置 SIP003 插件和原有 `allowInsecure` 设置；支持界面的 HTTPUpgrade 和自定义配置中的 XHTTP。
+
+## 0.4 的变化
+
+- 修复 Windows TUN 模式下出站网卡误选 `nekoray-tun`、`nekoray_core` 域名节点 DNS 死锁、`nekobox_core` `local` DNS 误选 TUN DNS，以及 Windows `process_path` 大小写不匹配导致的断网与 URL 测试不通问题。
+- 程序版本、内核产品标识及便携包名称同步为 0.4；历史 0.35 发行包保持原样。
 
 ## 0.35 的变化
 
@@ -59,4 +64,4 @@ GeoIP / Geosite 数据来自原上游便携包。自动更新只从 `wanqiua/nek
 
 `core-versions.json` 记录产品版本、内核来源与哈希；`package-manifest.json` 记录整个便携包。配套 `*-source.zip` 包含对应源码及固定子模块。
 
-构建方法、功能范围及系统模式说明见 `docs`。项目许可证见 `LICENSE`，第三方声明见 `licenses`。上游 GUI 基线 3.26 仅表示代码来源，当前产品版本为 0.35。
+构建方法、功能范围及系统模式说明见 `docs`。项目许可证见 `LICENSE`，第三方声明见 `licenses`。上游 GUI 基线 3.26 仅表示代码来源，当前产品版本为 0.4。

@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"net"
+	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -65,6 +67,12 @@ func newBoxInstance(config []byte, statsOutbounds []string, trackConnections boo
 		cancel()
 		return nil, err
 	}
+	if monitor := b.Network().InterfaceMonitor(); monitor != nil {
+		tunName := defaultTunInterfaceName()
+		if !slices.Contains(monitor.MyInterfaces(), tunName) {
+			monitor.RegisterMyInterface(tunName)
+		}
+	}
 	i := &BoxInstance{Box: b, cancel: cancel}
 	if trackConnections {
 		i.connections = newConnectionRegistry(b.Outbound())
@@ -116,4 +124,11 @@ func (i *BoxInstance) DialUDP(ctx context.Context) (net.PacketConn, error) {
 		return nil, err
 	}
 	return conn, nil
+}
+
+func defaultTunInterfaceName() string {
+	if runtime.GOOS == "darwin" {
+		return "utun9"
+	}
+	return "nekoray-tun"
 }

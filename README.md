@@ -2,20 +2,29 @@
 
 基于 [NekoRay](https://github.com/MatsuriDayo/nekoray) 的双内核 Windows 便携版，沿用 [GPL-3.0 许可证](LICENSE)。项目仓库：[wanqiua/nekoray](https://github.com/wanqiua/nekoray)。
 
-当前版本：**[0.35](https://github.com/wanqiua/nekoray/releases/tag/v0.35)**。内置 **[wanqiua/Xray-core](https://github.com/wanqiua/Xray-core) 26.3.27-matsuri.1** 和 **sing-box 1.14.0**。
+当前版本：**[0.4](https://github.com/wanqiua/nekoray/releases/tag/v0.4)**。内置 **[wanqiua/Xray-core](https://github.com/wanqiua/Xray-core) 26.3.27-matsuri.1** 和 **sing-box 1.14.0**。
 
-2026-11-22 修订：版本更新为 **0.35**，修复 sing-box 连接列表，并改用面板右上角的简约面板开关与轻量标签栏。
+2026-12-12 修订：版本更新为 **0.4**，修复 Windows TUN 模式下断网与 URL 测试不通的问题。
 
 ## 下载与使用
 
 - [已发布稳定版及下载附件](https://github.com/wanqiua/nekoray/releases/latest)
-- [Windows x64 便携包](https://github.com/wanqiua/nekoray/releases/download/v0.35/NekoRay_BY_WanQiu-0.35-windows-x64.zip)
-- [对应源码包](https://github.com/wanqiua/nekoray/releases/download/v0.35/NekoRay_BY_WanQiu-0.35-windows-x64-source.zip)
-- [SHA-256 校验文件](https://github.com/wanqiua/nekoray/releases/download/v0.35/NekoRay_BY_WanQiu-0.35-windows-x64.sha256)
+- [Windows x64 便携包](https://github.com/wanqiua/nekoray/releases/download/v0.4/NekoRay_BY_WanQiu-0.4-windows-x64.zip)
+- [对应源码包](https://github.com/wanqiua/nekoray/releases/download/v0.4/NekoRay_BY_WanQiu-0.4-windows-x64-source.zip)
+- [SHA-256 校验文件](https://github.com/wanqiua/nekoray/releases/download/v0.4/NekoRay_BY_WanQiu-0.4-windows-x64.sha256)
 
 解压整个文件夹后运行 `NekoRay_BY_WanQiu.exe`。包内包含 Qt、TLS 和 VC++ 运行库，配置保存在程序目录的 `config` 文件夹。支持 Windows 10/11 x64，实际验收环境为 Windows 11。
 
 点击“更新”可下载仓库最新稳定版；退出后自动备份程序目录、覆盖程序文件并重启，`config` 保持原样。手动升级也可解压新包覆盖旧目录。详见[便携版使用说明](docs/Portable_Windows.md)。
+
+## 0.4 的变化
+
+- 修复 `nekoray_core` 在 Windows TUN 模式下出站网卡误绑定回 `nekoray-tun` 或未识别 TUN 网卡的问题，按综合 metric 自动选择真实物理上游网卡。
+- 修复 `nekoray_core` 在 TUN 模式下的 DNS 死锁，自动将 TUN DNS 请求重写到物理上游 DNS，并在 TUN 开启时通过直连解析器解析域名代理服务器。
+- 修复 `nekobox_core` 非 TUN 实例及 URL 测试实例将 `nekoray-tun` DNS 当作上游 `local` DNS 的问题。
+- 修复 Windows `process_path` 区分大小写导致的 TUN 进程绕过规则失配。
+- 程序版本、内核产品标识和便携包名称同步为 0.4；已有 0.35 发行包保持原样。
+- 详细变更见 [0.4 发行说明](docs/Release_0.4.md)。
 
 ## 0.35 的变化
 
